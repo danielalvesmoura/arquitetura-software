@@ -1,5 +1,3 @@
-require("dotenv").config();
-
 const express = require("express");
 const axios = require("axios");
 const mongoose = require("mongoose");
@@ -89,77 +87,53 @@ app.get("/pedidos", async (req, res) => {
 });*/
 
 app.post("/pedidos", async (req, res) => {
-    const { cliente_id, produtoId, quantidade } = req.body;
+    const { produtoId, quantidade } = req.body;
 
-    if (!cliente_id || !produtoId || !quantidade || quantidade <= 0) {
+    if (!produtoId || !quantidade || quantidade <= 0) {
         return res.status(400).json({
-            erro: "cliente_id, produtoId e quantidade válida são obrigatórios"
+            erro: "produtoId e quantidade válida são obrigatórios"
         });
     }
 
     try {
-        const respostaCliente = await axios.get(
-            `${CLIENTES_URL}/clientes/${cliente_id}`,
-            {
-                timeout: 3000
-            }
-        );
-
-        const cliente = respostaCliente.data;
-
-        const respostaProduto = await axios.get(
+        const resposta = await axios.get(
             `${PRODUTOS_URL}/produtos/${produtoId}`,
             {
                 timeout: 3000
             }
         );
 
-        const produto = respostaProduto.data;
-
+        const produto = resposta.data;
         const total = produto.preco * quantidade;
 
-        const resultado = await db.query(
-            `INSERT INTO pedidos (
-                cliente,
-                produto,
-                quantidade,
-                total
-            )
-            VALUES ($1, $2, $3, $4)
-            RETURNING *`,
-            [
-                JSON.stringify(cliente),
-                JSON.stringify(produto),
-                quantidade,
-                total
-            ]
-        );
+        const pedido = await Pedido.create({
+            produto_id: produto.id,
+            nome_produto: produto.nome,
+            preco_unitario: produto.preco,
+            quantidade,
+            total
+        });
 
-        res.status(201).json(resultado.rows[0]);
-
+        res.status(201).json(pedido);
     } catch (erro) {
         if (erro.response?.status === 404) {
             return res.status(400).json({
-                erro: "Cliente ou produto não encontrado"
+                erro: "Produto não encontrado"
             });
         }
 
-        if (
-            erro.code === "ECONNREFUSED" ||
-            erro.code === "ECONNABORTED"
-        ) {
+        if (erro.code === "ECONNREFUSED" || erro.code === "ECONNABORTED") {
             return res.status(503).json({
-                erro: "Serviço indisponível"
+                erro: "Serviço de Produtos indisponível"
             });
         }
-
-        console.error(erro);
 
         return res.status(500).json({
             erro: "Erro ao criar pedido"
         });
     }
 });
+
 
 
 /*app.get("/pedidos/:id", (req, res) => {
@@ -178,12 +152,9 @@ app.post("/pedidos", async (req, res) => {
 
 app.get("/pedidos/:id", async (req, res) => {
     try {
-        const resultado = await db.query(
-            "SELECT * FROM pedidos WHERE id = $1",
-            [req.params.id]
+        const pedido = await Pedido.findById(
+            req.params.id
         );
-
-        const pedido = resultado.rows[0];
 
         if (!pedido) {
             return res.status(404).json({
@@ -201,22 +172,6 @@ app.get("/pedidos/:id", async (req, res) => {
 
 app.use(express.json());
 
-async function criarTabela() {
-    await db.query(`
-        CREATE TABLE IF NOT EXISTS pedidos (
-            id SERIAL PRIMARY KEY,
-            cliente JSONB NOT NULL,
-            produto JSONB NOT NULL,
-            quantidade INTEGER NOT NULL,
-            total NUMERIC(10, 2) NOT NULL
-        )
-    `);
-
-    console.log("Tabela de pedidos pronta");
-}
-
-
-criarTabela();
 
 app.listen(3002, () => {
     console.log("Pedidos rodando na porta 3002");
