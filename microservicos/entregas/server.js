@@ -41,6 +41,18 @@ const Entrega = mongoose.model(
     entregaSchema
 );
 
+app.get("/entregas", async (req, res) => {
+    try {
+        const entregas = await Entrega.find();
+
+        res.json(entregas);
+    } catch (error) {
+        res.status(500).json({
+            erro: "Erro ao listar entregas"
+        });
+    }
+});
+
 app.listen(3004, () => {
     console.log("Entregas rodando na porta 3004");
 });
