@@ -53,6 +53,32 @@ app.get("/entregas", async (req, res) => {
     }
 });
 
+app.get("/entregas/:id", async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                erro: "ID inválido"
+            });
+        }
+
+        const entrega = await Entrega.findById(id);
+
+        if (!entrega) {
+            return res.status(404).json({
+                erro: "Entrega não encontrada"
+            });
+        }
+
+        res.json(entrega);
+    } catch (error) {
+        res.status(500).json({
+            erro: "Erro ao consultar entrega"
+        });
+    }
+});
+
 app.listen(3004, () => {
     console.log("Entregas rodando na porta 3004");
 });
