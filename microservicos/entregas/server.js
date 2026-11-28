@@ -79,6 +79,26 @@ app.get("/entregas/:id", async (req, res) => {
     }
 });
 
+app.get("/entregas/pedido/:pedido_id", async (req, res) => {
+    try {
+        const { pedido_id } = req.params;
+
+        const entrega = await Entrega.findOne({ pedido_id });
+
+        if (!entrega) {
+            return res.status(404).json({
+                erro: "Entrega não encontrada para este pedido"
+            });
+        }
+
+        res.json(entrega);
+    } catch (error) {
+        res.status(500).json({
+            erro: "Erro ao consultar entrega por pedido"
+        });
+    }
+});
+
 app.listen(3004, () => {
     console.log("Entregas rodando na porta 3004");
 });
