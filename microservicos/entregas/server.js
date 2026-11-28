@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 const axios = require("axios");
 const mongoose = require("mongoose");
 const express = require("express");
@@ -53,6 +54,10 @@ async function consultarPedido(pedido_id) {
     );
 
     return resposta.data;
+}
+
+function gerarCodigoRastreio() {
+    return crypto.randomBytes(8).toString("hex").toUpperCase();
 }
 
 app.get("/entregas", async (req, res) => {
@@ -151,6 +156,8 @@ app.post("/entregas", async (req, res) => {
 
         res.status(201).json(entrega);
     } catch (erro) {
+        console.error(erro);
+
         res.status(500).json({
             erro: "Erro ao criar entrega"
         });
