@@ -1,8 +1,11 @@
+const axios = require("axios");
 const mongoose = require("mongoose");
 const express = require("express");
 const connectDB = require("./db");
 
 const app = express();
+
+const PEDIDOS_URL = process.env.PEDIDOS_URL || "http://localhost:3002";
 
 app.use(express.json());
 
@@ -40,6 +43,17 @@ const Entrega = mongoose.model(
     "Entrega",
     entregaSchema
 );
+
+async function consultarPedido(pedido_id) {
+    const resposta = await axios.get(
+        `${PEDIDOS_URL}/pedidos/${pedido_id}`,
+        {
+            timeout: 3000
+        }
+    );
+
+    return resposta.data;
+}
 
 app.get("/entregas", async (req, res) => {
     try {
