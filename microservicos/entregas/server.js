@@ -157,6 +157,49 @@ app.post("/entregas", async (req, res) => {
     }
 });
 
+app.put("/entregas/:id/status", async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { status } = req.body || {};
+
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                erro: "ID inválido"
+            });
+        }
+
+        const statusValidos =
+            entregaSchema.path("status").enumValues;
+
+        if (!statusValidos.includes(status)) {
+            return res.status(400).json({
+                erro: "Status inválido"
+            });
+        }
+
+        const entrega = await Entrega.findByIdAndUpdate(
+            id,
+            { status },
+            {
+                returnDocument: "after",
+                runValidators: true
+            }
+        );
+
+        if (!entrega) {
+            return res.status(404).json({
+                erro: "Entrega não encontrada"
+            });
+        }
+
+        res.json(entrega);
+    } catch (error) {
+        res.status(500).json({
+            erro: "Erro ao atualizar status da entrega"
+        });
+    }
+});
+
 app.listen(3004, () => {
     console.log("Entregas rodando na porta 3004");
 });
