@@ -113,6 +113,50 @@ app.get("/entregas/pedido/:pedido_id", async (req, res) => {
     }
 });
 
+app.post("/entregas", async (req, res) => {
+    const { pedido_id, endereco } = req.body || {};
+
+    if (
+        typeof pedido_id !== "string" ||
+        !mongoose.isValidObjectId(pedido_id) ||
+        typeof endereco !== "string" ||
+        !endereco.trim()
+    ) {
+        return res.status(400).json({
+            erro: "pedido_id válido e endereco são obrigatórios"
+        });
+    }
+
+    try {
+        await consultarPedido(pedido_id);
+    } catch (erro) {
+        if (erro.response?.status === 404) {
+            return res.status(400).json({
+                erro: "Pedido não encontrado"
+            });
+        }
+
+        return res.status(503).json({
+            erro: "Serviço de Pedidos indisponível"
+        });
+    }
+
+    try {
+        const entrega = await Entrega.create({
+            pedido_id,
+            endereco: endereco.trim(),
+            status: "PREPARANDO",
+            codigo_rastreio: gerarCodigoRastreio()
+        });
+
+        res.status(201).json(entrega);
+    } catch (erro) {
+        res.status(500).json({
+            erro: "Erro ao criar entrega"
+        });
+    }
+});
+
 app.listen(3004, () => {
     console.log("Entregas rodando na porta 3004");
 });
