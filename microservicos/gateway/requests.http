@@ -1,5 +1,26 @@
+@gateway = http://localhost:3000
+
+### Criar cliente (use outro e-mail ao repetir o cadastro)
+# @name criarCliente
+POST {{gateway}}/clientes
+Content-Type: application/json
+
+{
+  "nome": "Carlos",
+  "sobrenome": "Oliveira",
+  "telefone": "46991112222",
+  "email": "carlos@email.com"
+}
+
+### Listar clientes
+GET {{gateway}}/clientes
+
+### Consultar cliente criado
+GET {{gateway}}/clientes/{{criarCliente.response.body.$.id}}
+
 ### Criar produto
-POST http://localhost:3000/produtos
+# @name criarProduto
+POST {{gateway}}/produtos
 Content-Type: application/json
 
 {
@@ -8,16 +29,84 @@ Content-Type: application/json
 }
 
 ### Listar produtos
-GET http://localhost:3000/produtos
+GET {{gateway}}/produtos
 
-### Criar pedido
-POST http://localhost:3000/pedidos
+### Criar pedido (execute os cadastros de cliente e produto antes)
+# @name criarPedido
+POST {{gateway}}/pedidos
 Content-Type: application/json
 
 {
-  "produtoId": 2,
+  "cliente_id": {{criarCliente.response.body.$.id}},
+  "produtoId": {{criarProduto.response.body.$.id}},
+  "quantidade": 2
+}
+
+### Rejeitar pedido sem cliente_id (esperado: 400)
+POST {{gateway}}/pedidos
+Content-Type: application/json
+
+{
+  "produtoId": {{criarProduto.response.body.$.id}},
+  "quantidade": 2
+}
+
+### Rejeitar pedido com cliente inexistente (esperado: 400)
+POST {{gateway}}/pedidos
+Content-Type: application/json
+
+{
+  "cliente_id": 999999,
+  "produtoId": {{criarProduto.response.body.$.id}},
   "quantidade": 2
 }
 
 ### Listar pedidos
-GET http://localhost:3000/pedidos
+GET {{gateway}}/pedidos
+
+### Consultar pedido criado
+GET {{gateway}}/pedidos/{{criarPedido.response.body.$._id}}
+
+### Criar entrega para o pedido criado
+# @name criarEntrega
+POST {{gateway}}/entregas
+Content-Type: application/json
+
+{
+  "pedido_id": "{{criarPedido.response.body.$._id}}",
+  "endereco": "Rua das Flores, 100"
+}
+
+### Listar entregas
+GET {{gateway}}/entregas
+
+### Consultar entrega criada
+GET {{gateway}}/entregas/{{criarEntrega.response.body.$._id}}
+
+### Consultar entrega por pedido
+GET {{gateway}}/entregas/pedido/{{criarPedido.response.body.$._id}}
+
+### Atualizar status da entrega
+PUT {{gateway}}/entregas/{{criarEntrega.response.body.$._id}}/status
+Content-Type: application/json
+
+{
+  "status": "EM_TRANSITO"
+}
+
+### Rejeitar status inválido (esperado: 400)
+PUT {{gateway}}/entregas/{{criarEntrega.response.body.$._id}}/status
+Content-Type: application/json
+
+{
+  "status": "INVALIDO"
+}
+
+### Rejeitar entrega para pedido inexistente (esperado: 400)
+POST {{gateway}}/entregas
+Content-Type: application/json
+
+{
+  "pedido_id": "000000000000000000000000",
+  "endereco": "Rua das Flores, 100"
+}

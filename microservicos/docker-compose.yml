@@ -16,12 +16,14 @@ services:
     environment:
       PRODUTOS_URL: http://produtos:3001
       CLIENTES_URL: http://clientes:3003
-      DATABASE_URL: ${MONGO_URL}
+      DATABASE_URL: ${MONGO_URL:-mongodb://mongo:27017/pedidos}
     depends_on:
       produtos:
         condition: service_started
       clientes:
         condition: service_started
+      mongo:
+        condition: service_healthy
 
   clientes:
     build: ./clientes

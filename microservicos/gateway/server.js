@@ -47,7 +47,7 @@ app.use("/pedidos", async (req, res) => {
             url: `${PEDIDOS_URL}${req.originalUrl}`,
             data: req.body,
             params: req.query,
-            timeout: 5000
+            timeout: 10000
         });
 
         res.status(resposta.status).json(resposta.data);

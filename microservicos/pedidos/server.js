@@ -16,6 +16,10 @@ app.use(express.json());
 connectDB();
 
 const pedidoSchema = new mongoose.Schema({
+    cliente_id: {
+        type: Number,
+        required: true
+    },
     produto_id: Number,
     nome_produto: String,
     preco_unitario: Number,
@@ -44,8 +48,14 @@ app.get("/pedidos", async (req, res) => {
     }
 });
 
-/*app.post("/pedidos", async (req, res) => {
-    const { produtoId, quantidade } = req.body;
+app.post("/pedidos", async (req, res) => {
+    const { cliente_id, produtoId, quantidade } = req.body || {};
+
+    if (!Number.isInteger(cliente_id) || cliente_id <= 0 || cliente_id > 2147483647) {
+        return res.status(400).json({
+            erro: "cliente_id válido é obrigatório"
+        });
+    }
 
     if (!produtoId || !quantidade || quantidade <= 0) {
         return res.status(400).json({
@@ -53,45 +63,21 @@ app.get("/pedidos", async (req, res) => {
         });
     }
 
+    // Validar o cliente pela API, sem acessar o banco de Clientes.
     try {
-        const resposta = await axios.get(
-            `${PRODUTOS_URL}/produtos/${produtoId}`,
-            {
-                timeout: 3000
-            }
+        await axios.get(
+            `${CLIENTES_URL}/clientes/${cliente_id}`,
+            { timeout: 3000 }
         );
-
-        const produto = resposta.data;
-
-        const pedido = {
-            id: pedidos.length + 1,
-            produto,
-            quantidade,
-            total: produto.preco * quantidade
-        };
-
-        pedidos.push(pedido);
-
-        res.status(201).json(pedido);
     } catch (erro) {
         if (erro.response?.status === 404) {
             return res.status(400).json({
-                erro: "Produto não encontrado"
+                erro: "Cliente não encontrado"
             });
         }
 
         return res.status(503).json({
-            erro: "Serviço de Produtos indisponível"
-        });
-    }
-});*/
-
-app.post("/pedidos", async (req, res) => {
-    const { produtoId, quantidade } = req.body;
-
-    if (!produtoId || !quantidade || quantidade <= 0) {
-        return res.status(400).json({
-            erro: "produtoId e quantidade válida são obrigatórios"
+            erro: "Serviço de Clientes indisponível"
         });
     }
 
@@ -107,6 +93,7 @@ app.post("/pedidos", async (req, res) => {
         const total = produto.preco * quantidade;
 
         const pedido = await Pedido.create({
+            cliente_id,
             produto_id: produto.id,
             nome_produto: produto.nome,
             preco_unitario: produto.preco,
